@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Ban } from "lucide-react";
 import { PASTEL } from "@/lib/kmm-theme";
-import { ROTULO_BLOQUEIO, descreverMotivos, type LinhaBloqueio } from "@/lib/bloqueio-clientes";
+import { NOTA_CONTAGEM_BLOQUEIO, ROTULO_BLOQUEIO, descreverMotivos, rotuloPosicao, type LinhaBloqueio } from "@/lib/bloqueio-clientes";
 
 /**
  * Clientes "Bloqueados para novas demandas" (regra em lib/bloqueio-clientes.ts, verificada uma vez por dia pelo JOB
@@ -28,8 +28,6 @@ export function useBloqueios(): Estado {
   return estado;
 }
 
-const dataVerificacao = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
-
 /** Aviso de UM cliente (Gestão de clientes e detalhe do card na etapa 1.1). */
 export function AvisoBloqueioCliente({ bloqueio, comCliente }: { bloqueio: LinhaBloqueio; comCliente?: boolean }) {
   return (
@@ -38,7 +36,8 @@ export function AvisoBloqueioCliente({ bloqueio, comCliente }: { bloqueio: Linha
       <div>
         <div style={{ fontWeight: 600, color: "#B42318" }}>{comCliente ? `${bloqueio.cliente}: ${ROTULO_BLOQUEIO.toLowerCase()}` : ROTULO_BLOQUEIO}</div>
         <div style={{ color: "#5C3A36", marginTop: 2 }}>{descreverMotivos(bloqueio)}.</div>
-        <div style={{ color: "#8A6F6B", fontSize: 11.5, marginTop: 3 }}>Verificado em {dataVerificacao(bloqueio.verificadoEm)}.</div>
+        <div style={{ color: "#8A6F6B", fontSize: 11.5, marginTop: 3 }}>{rotuloPosicao(bloqueio.verificadoEm)}.</div>
+        {!comCliente && <div style={{ color: "#8A6F6B", fontSize: 11.5, marginTop: 2 }}>{NOTA_CONTAGEM_BLOQUEIO}</div>}
       </div>
     </div>
   );
@@ -53,7 +52,7 @@ export function FaixaClientesBloqueados({ bloqueios, verificadoEm }: { bloqueios
       <div style={{ minWidth: 0 }}>
         <div style={{ fontWeight: 600, color: "#B42318" }}>
           {bloqueios.length === 1 ? "1 cliente" : `${bloqueios.length} clientes`} {bloqueios.length === 1 ? "bloqueado" : "bloqueados"} para novas demandas
-          {verificadoEm ? <span style={{ fontWeight: 400, color: "#8A6F6B", fontSize: 11.5 }}> · verificado em {dataVerificacao(verificadoEm)}</span> : null}
+          {verificadoEm ? <span style={{ fontWeight: 400, color: "#8A6F6B", fontSize: 11.5 }}> · {rotuloPosicao(verificadoEm).replace(/^Posição/, "posição")}</span> : null}
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
           {bloqueios.map((b) => (

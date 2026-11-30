@@ -15,7 +15,7 @@ import { chaveDia, formatarChaveDia } from "@/lib/datas";
 import { agingDiasPbi, calcularIndicadoresGestao, emBacklogDemanda, norm, ordenarBacklog, ordenarExecucao, ordenarListagem, type PbiGestaoCliente, type UltimoComentario } from "@/lib/gestao-clientes";
 import { estaFinalizado, tituloComIdExterno, versaoPrevistaDaSprint, type EntregasCliente } from "@/lib/entregas-cliente";
 import { LINHAS_DISTRIBUICAO } from "@/components/DistribuicaoPorStatus";
-import { ROTULO_BLOQUEIO, descreverMotivos, type LinhaBloqueio } from "@/lib/bloqueio-clientes";
+import { NOTA_CONTAGEM_BLOQUEIO, ROTULO_BLOQUEIO, descreverMotivos, rotuloPosicao, type LinhaBloqueio } from "@/lib/bloqueio-clientes";
 import { FAIXAS_AGING } from "@/components/BaseGeralDemandas";
 
 const ORG_DEVOPS = "kmmbynstech";
@@ -508,12 +508,11 @@ export type DadosOpr = {
 
 /** Cliente "Bloqueado para novas demandas" (regra diária): cartão vermelho-claro abaixo da distribuição por status. */
 function AvisoBloqueioPdf({ bloqueio }: { bloqueio: LinhaBloqueio }) {
-  const verificado = new Date(bloqueio.verificadoEm).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   return (
     <View wrap={false} style={{ marginTop: 12, backgroundColor: "#FDF1F0", borderLeftWidth: 3, borderLeftColor: "#DD3322", borderRadius: 6, paddingVertical: 8, paddingHorizontal: 10 }}>
       <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 8.6, color: "#B42318" }}>{ROTULO_BLOQUEIO}</Text>
       <Text style={{ fontSize: 7.6, color: "#5C3A36", marginTop: 2 }}>{descreverMotivos(bloqueio)}.</Text>
-      <Text style={{ fontSize: 6.8, color: "#8A6F6B", marginTop: 3 }}>Verificado em {verificado}.</Text>
+      <Text style={{ fontSize: 6.8, color: "#8A6F6B", marginTop: 3 }}>{t(rotuloPosicao(bloqueio.verificadoEm))}. {t(NOTA_CONTAGEM_BLOQUEIO)}</Text>
     </View>
   );
 }

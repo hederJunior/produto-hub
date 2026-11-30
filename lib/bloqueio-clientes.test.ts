@@ -1,7 +1,7 @@
 // Testes da regra "Bloqueado para novas demandas". Rodar: npm run test:bloqueio-clientes
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acharBloqueio, areaForaDaConta, avaliarBloqueios, descreverMotivos } from "./bloqueio-clientes";
+import { acharBloqueio, areaForaDaConta, avaliarBloqueios, descreverMotivos, rotuloPosicao } from "./bloqueio-clientes";
 import type { PbiGestaoCliente } from "./gestao-clientes";
 
 let seq = 1;
@@ -103,4 +103,12 @@ test("demandas de Area Path fora da conta não entram em nenhuma das 3 contagens
   assert.deepEqual([r.qtdBacklog, r.qtdExecucao, r.qtdHml], [0, 2, 0]);
   // e as de esteira que conta continuam bloqueando
   assert.equal(de([...itens, ...com("KMM5\\TMS - Melhorias", 1, "Execução", "Execução")], "A").bloqueado, true);
+});
+
+test("rotuloPosicao: data e hora de Brasília no formato 'Posição em dd/mm/aaaa HHhMM'", () => {
+  assert.equal(rotuloPosicao("2026-11-25T01:43:40.184Z"), "Posição em 24/11/2026 22h43");
+  assert.equal(rotuloPosicao("2026-11-30T14:05:00Z"), "Posição em 30/11/2026 11h05");
+  assert.equal(rotuloPosicao("2026-12-01T03:00:00Z"), "Posição em 01/12/2026 00h00");
+  assert.equal(rotuloPosicao(null), "Posição em data desconhecida");
+  assert.equal(rotuloPosicao("lixo"), "Posição em data desconhecida");
 });

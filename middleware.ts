@@ -10,7 +10,9 @@ const PUBLIC_PATHS = ["/login", "/api/auth", "/auth"];
 // ou seja, o cron de app/api/alerts/check nunca rodava de fato. Só o método GET (o que o Vercel
 // Cron usa) pula a sessão aqui; POST nessas mesmas rotas (ex.: botão "Executar agora" na UI de
 // controle do JOB) continua exigindo sessão válida normalmente.
-const CRON_GET_PATHS = ["/api/alerts/check", "/api/jobs/captura"];
+// (2026-12-07) "/api/jobs/bloqueio-clientes" ficou de fora quando o JOB foi criado (2026-11-24): o Cron era redirecionado
+// para /login e a rota nunca era chamada; só rodou quando alguém clicou em "Executar agora".
+const CRON_GET_PATHS = ["/api/alerts/check", "/api/jobs/captura", "/api/jobs/bloqueio-clientes"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

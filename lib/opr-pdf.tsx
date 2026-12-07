@@ -12,7 +12,7 @@
 import { Document, Font, Image, Link, Page, Path, pdf, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { PASTEL } from "@/lib/kmm-theme";
 import { chaveDia, formatarChaveDia } from "@/lib/datas";
-import { agingDiasPbi, calcularIndicadoresGestao, emBacklogDemanda, norm, ordenarBacklog, ordenarExecucao, ordenarListagem, type PbiGestaoCliente, type UltimoComentario } from "@/lib/gestao-clientes";
+import { agingDiasPbi, calcularIndicadoresGestao, emBacklogDemanda, norm, ordenarBacklog, ordenarExecucao, ordenarListagem, type PbiGestaoCliente } from "@/lib/gestao-clientes";
 import { estaFinalizado, tituloComIdExterno, versaoPrevistaDaSprint, type EntregasCliente } from "@/lib/entregas-cliente";
 import { LINHAS_DISTRIBUICAO } from "@/components/DistribuicaoPorStatus";
 import { NOTA_CONTAGEM_BLOQUEIO, ROTULO_BLOQUEIO, descreverMotivos, rotuloPosicao, type LinhaBloqueio } from "@/lib/bloqueio-clientes";
@@ -57,7 +57,6 @@ function t(valor: string | null | undefined): string {
     .replace(/\s+/g, " ")
     .trim();
 }
-const truncar = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 const dataCurta = (iso: string | null) => (iso ? formatarChaveDia(iso.slice(0, 10)) : "—");
 const numero = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -498,7 +497,6 @@ export type DadosOpr = {
   geradoEm: Date;
   /** PBIs JÁ filtrados (cliente/squad), na ordem da tela. */
   itens: PbiGestaoCliente[];
-  comentarios: Record<number, UltimoComentario | null>;
   /** null = não foi possível carregar (a seção mostra um aviso). */
   entregas: EntregasCliente | null;
   avisoEntregas?: string;
@@ -564,10 +562,6 @@ function OprDocument({ d }: { d: DadosOpr }) {
   const execucao = ordenarExecucao(itens.filter((p) => norm(p.state) === "execucao"));
   const testes = itens.filter((p) => norm(p.state) === "teste aceite usuario");
   const totalEffort = orcamento.reduce((n, p) => n + (p.effort ?? 0), 0);
-  const obs = (p: PbiGestaoCliente) => {
-    const c = d.comentarios[p.id];
-    return c?.texto ? truncar(t(c.texto), 260) : "—";
-  };
   const pbi = (p: PbiGestaoCliente): Cel => ({ t: String(p.id), href: linkPbi(p) });
   const dataGeracao = d.geradoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const horaGeracao = d.geradoEm.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -666,8 +660,7 @@ function OprDocument({ d }: { d: DadosOpr }) {
               { titulo: "Abertura produto", peso: 8 },
               { titulo: "Etapa", peso: 10 },
               { titulo: "PO", peso: 9, linhas: 2 },
-              { titulo: "Classificação", peso: 10.5 },
-              { titulo: "Observação", peso: 22, linhas: 3 },
+              { titulo: "Classificação", peso: 12 },
             ]}
             linhas={itens.map((p) => [
               t(p.idExterno) || "—",
@@ -678,7 +671,6 @@ function OprDocument({ d }: { d: DadosOpr }) {
               t(p.etapa) || "—",
               t(p.po) || "—",
               t(p.classificacao) || "—",
-              obs(p),
             ])}
             vazio="Nenhuma demanda para os filtros atuais."
           />

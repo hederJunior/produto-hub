@@ -186,9 +186,8 @@ export default function ClientesPage() {
   // "Gerar OPR": PDF com tudo o que está filtrado na tela (lib/opr-pdf.tsx, gerado no navegador).
   const [gerandoOpr, setGerandoOpr] = useState(false);
   const [erroOpr, setErroOpr] = useState<string | null>(null);
-  // A coluna Observação chega depois da tabela; gerar antes disso deixaria o PDF incompleto.
-  const comentariosPendentes = visiveis.some((p) => p.qtdComentarios > 0 && comentarios[p.id] === undefined);
-  const oprIndisponivel = !clienteSel || carregando || comentariosPendentes || bloqueados.carregando;
+  // O PDF não leva mais a coluna Observação (2026-12-07), então não espera os comentários chegarem.
+  const oprIndisponivel = !clienteSel || carregando || bloqueados.carregando;
 
   async function gerarOpr() {
     if (!clienteSel || oprIndisponivel || gerandoOpr) return;
@@ -208,7 +207,7 @@ export default function ClientesPage() {
       }
       const { gerarOprPdf, nomeArquivoOpr } = await import("@/lib/opr-pdf");
       const geradoEm = new Date();
-      const blob = await gerarOprPdf({ cliente: clienteSel, geradoEm, itens: visiveis, comentarios, entregas, avisoEntregas, bloqueio: bloqueioDoCliente ?? null });
+      const blob = await gerarOprPdf({ cliente: clienteSel, geradoEm, itens: visiveis, entregas, avisoEntregas, bloqueio: bloqueioDoCliente ?? null });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -244,7 +243,7 @@ export default function ClientesPage() {
           className="kmm-btn primary"
           onClick={gerarOpr}
           disabled={oprIndisponivel || gerandoOpr}
-          title={!clienteSel ? "Selecione um cliente para gerar a OPR." : comentariosPendentes ? "Aguarde: as observações (último comentário) ainda estão carregando." : "Gera o PDF da OPR com os dados filtrados na tela."}
+          title={!clienteSel ? "Selecione um cliente para gerar a OPR." : "Gera o PDF da OPR com os dados filtrados na tela."}
           style={{ display: "inline-flex", alignItems: "center", gap: 7, opacity: oprIndisponivel || gerandoOpr ? 0.55 : 1, cursor: oprIndisponivel || gerandoOpr ? "not-allowed" : "pointer" }}
         >
           <FileDown size={15} />

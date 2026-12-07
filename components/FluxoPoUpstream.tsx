@@ -27,7 +27,9 @@ import {
   rotuloDaEtapa,
   type CardFluxo,
   type EtapaFluxo,
+  type PbiFluxo,
 } from "@/lib/fluxo-po";
+import FluxoPoResponsavel from "@/components/FluxoPoResponsavel";
 import { checklistCompleto } from "@/lib/fluxo-po-checklist";
 
 /** Valor do filtro de cliente que reúne os PBIs sem cliente preenchido. */
@@ -240,6 +242,12 @@ export default function FluxoPoUpstream() {
       titulo: `#${id} movido${r.origem ? `: ${rotuloDaEtapa(r.origem)} → ${rotuloDaEtapa(r.destino)}` : ` para ${rotuloDaEtapa(r.destino)}`}`,
       linhas: [...linhas, ...r.avisos],
     });
+  }
+
+  /** "Alocar responsável" gravado: troca só o PBI desse card pelo devolvido pelo servidor (a coluna e a ordem não mudam). */
+  function aoAlocarResponsavel(novo: PbiFluxo) {
+    setDados((d) => (d ? { ...d, cards: montarCards(d.cards.map((c) => (c.pbi.id === novo.id ? novo : c.pbi))) } : d));
+    setAviso({ tipo: "ok", titulo: `#${novo.id}: responsável alocado`, linhas: [`${novo.responsavel || "O PO escolhido"} agora é o responsável e o PO do card.`] });
   }
 
   /** O PBI mudou no Azure DevOps (409): fecha a confirmação e recarrega o quadro. */
@@ -543,6 +551,7 @@ export default function FluxoPoUpstream() {
                           hoje={hoje}
                           podeMover={podeMover}
                           aoMover={(destino) => abrirMover(c, destino)}
+                          aoAlocarResponsavel={aoAlocarResponsavel}
                           aoIniciarArrasto={() => setArrastando(c)}
                           aoFimArrasto={() => setArrastando(null)}
                         />
@@ -588,6 +597,7 @@ function CardEsteira({
   hoje,
   podeMover,
   aoMover,
+  aoAlocarResponsavel,
   aoIniciarArrasto,
   aoFimArrasto,
 }: {
@@ -598,6 +608,7 @@ function CardEsteira({
   hoje: Date;
   podeMover: boolean;
   aoMover: (destino: EtapaFluxo) => void;
+  aoAlocarResponsavel: (pbi: PbiFluxo) => void;
   aoIniciarArrasto: () => void;
   aoFimArrasto: () => void;
 }) {
@@ -671,7 +682,11 @@ function CardEsteira({
         )}
       </div>
 
-      {etapa !== "1.1" && (
+      {/* Responsável (Assigned To) em todos os cards; sem responsável, "Alocar responsável" vincula um PO (grava Responsável e PO). */}
+      <FluxoPoResponsavel pbi={pbi} podeAlocar={podeMover} aoAlocar={aoAlocarResponsavel} />
+
+      {/* A linha do PO só aparece quando ele é outra pessoa que o responsável (depois de "Alocar responsável" os dois são o mesmo). */}
+      {etapa !== "1.1" && !(pbi.po && pbi.po.trim().toLowerCase() === pbi.responsavel.trim().toLowerCase()) && (
         <div title={pbi.po ? `PO: ${pbi.po}` : "Sem PO no PBI"} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 11.5, color: pbi.po ? C.muted : C.faint }}>
           <UserRound size={12} style={{ flexShrink: 0 }} />
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>PO: {pbi.po || "sem PO"}</span>

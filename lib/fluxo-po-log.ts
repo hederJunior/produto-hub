@@ -12,7 +12,7 @@ export type LinhaLogMovimento = {
   origem: EtapaFluxo | null;
   destino: string;
   /** "edicao" = edição das informações do PBI na tela de detalhe (T16); "cancelamento" = demanda cancelada pelo detalhe da 1.1; "analise" = análise (Description do Assesment) registrada na 2.1; "tag" = botão "Necessário análise tech" da 2.1. Nenhuma das quatro é troca de etapa. */
-  direcao: "avanco" | "volta" | "edicao" | "cancelamento" | "analise" | "tag" | "seguranca" | null;
+  direcao: "avanco" | "volta" | "edicao" | "cancelamento" | "analise" | "tag" | "seguranca" | "responsavel" | null;
   proposta: boolean;
   usuario: string;
   usuarioNome: string | null;
@@ -33,7 +33,7 @@ export type ContextoLog = {
   workItemId: number | null;
   origem: EtapaFluxo | null;
   destino: string;
-  direcao: "avanco" | "volta" | "edicao" | "cancelamento" | "analise" | "tag" | "seguranca" | null;
+  direcao: "avanco" | "volta" | "edicao" | "cancelamento" | "analise" | "tag" | "seguranca" | "responsavel" | null;
   proposta: boolean;
   usuario: string;
   usuarioNome: string | null;
@@ -178,6 +178,21 @@ export function linhaDeCancelamento(
     comentarioPublicado: r.comentario.publicado,
     comentarioId: r.comentario.id ?? null,
     comentarioErro: r.comentario.erro ?? null,
+    assesments: null,
+  };
+}
+
+/** Responsável alocado pelo card (Assigned To e PO do PBI): sucesso mesmo quando já estava com essa pessoa (aí não há alteração e o aviso explica). */
+export function linhaDeResponsavel(ctx: ContextoLog & { workItemId: number }, r: { alteracoes: Alteracao[]; avisos: string[] }): LinhaLogMovimento {
+  return {
+    ...baseDaLinha({ ...ctx, direcao: "responsavel" }),
+    resultado: "sucesso",
+    motivo: null,
+    alteracoes: r.alteracoes.length ? r.alteracoes : null,
+    avisos: r.avisos.length ? r.avisos : null,
+    comentarioPublicado: null,
+    comentarioId: null,
+    comentarioErro: null,
     assesments: null,
   };
 }

@@ -6,6 +6,7 @@ import { AlertCircle, AlertTriangle, ArrowLeft, CalendarDays, CheckCircle2, Chec
 import FluxoPoDetalheBlocos, { type RespostaCancelamento } from "@/components/FluxoPoDetalheBlocos";
 import { CampoInformacao, type Campo, type Listas } from "@/components/FluxoPoCampo";
 import FluxoPoMoverDialog from "@/components/FluxoPoMoverDialog";
+import FluxoPoResponsavel from "@/components/FluxoPoResponsavel";
 import { C, PASTEL, infoPrioridade } from "@/lib/kmm-theme";
 import { AvisoBloqueioCliente, useBloqueios } from "@/components/AvisoBloqueioCliente";
 import { acharBloqueio } from "@/lib/bloqueio-clientes";
@@ -280,6 +281,16 @@ export default function FluxoPoDetalhe({ id }: { id: string }) {
               <span title={pbi.po ? "Product Owner do PBI (campo PO)" : "O PBI não tem o campo PO preenchido"} style={{ background: C.soft, borderRadius: 7, padding: "2px 9px", color: pbi.po ? C.text : C.faint }}>
                 PO: {pbi.po || "sem PO"}
               </span>
+              <FluxoPoResponsavel
+                pbi={pbi}
+                podeAlocar={pode}
+                compacto
+                aoAlocar={(novo) => {
+                  setAviso({ tipo: "ok", titulo: "Responsável alocado", linhas: [`${novo.responsavel || "O PO escolhido"} agora é o responsável e o PO do card.`] });
+                  reajustarRevisao();
+                  setRecarga((n) => n + 1);
+                }}
+              />
               <span style={{ background: C.soft, borderRadius: 7, padding: "2px 9px" }}>{rotuloDaArea(pbi.areaPath)}</span>
               {dias !== null && (
                 <span title="Hoje menos a Data Abertura Produto" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: agingEmAlerta(dias) ? C.red : C.muted, fontWeight: agingEmAlerta(dias) ? 600 : 500 }}>

@@ -1039,7 +1039,7 @@ function Historico({ id, versao }: { id: number; versao: number | undefined }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 8, maxHeight: 420, overflowY: "auto" }}>
           {plataforma.dados.movimentos.map((m) => {
             const cor = COR_RESULTADO[m.resultado] ?? COR_RESULTADO.erro;
-            const oque = m.direcao === "seguranca" ? "Requisitos de segurança registrados" : m.direcao === "tag" ? "Tag de análise tech" : m.direcao === "analise" ? "Análise registrada" : m.direcao === "cancelamento" ? "Cancelamento da demanda" : m.direcao === "edicao" ? "Edição das informações" : `${m.direcao === "volta" ? "Voltou" : "Avançou"}: ${m.origem ?? "—"} → ${m.destino}${m.proposta ? " (proposta)" : ""}`;
+            const oque = m.direcao === "seguranca" ? "Requisitos de segurança registrados" : m.direcao === "responsavel" ? "Responsável alocado" : m.direcao === "tag" ? "Tag de análise tech" : m.direcao === "analise" ? "Análise registrada" : m.direcao === "cancelamento" ? "Cancelamento da demanda" : m.direcao === "edicao" ? "Edição das informações" : `${m.direcao === "volta" ? "Voltou" : "Avançou"}: ${m.origem ?? "—"} → ${m.destino}${m.proposta ? " (proposta)" : ""}`;
             return (
               <div key={m.id} style={{ border: `1px solid ${C.border}`, borderRadius: 10, padding: "8px 11px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 12.5 }}>

@@ -725,6 +725,17 @@ export function podeMovimentar(papel: string | null | undefined, tipo?: string |
     .some((p) => (PAPEIS_MOVIMENTADORES as readonly string[]).includes(p));
 }
 
+/**
+ * O cadastro de acesso (AllowedUser.papel, texto livre: "PO", "PM, PO", "Product Owner"...) tem o papel de PO? São essas as pessoas que
+ * "Alocar responsável" oferece (pedido do Heder, 2026-12-08). Mesma leitura de lista que `podeMovimentar`.
+ */
+export function ehPapelPo(papel: string | null | undefined): boolean {
+  return String(papel ?? "")
+    .split(/[,;/|]|\s+e\s+/i)
+    .map(norm)
+    .some((p) => p === "po" || p === "product owner");
+}
+
 /** Texto para o usuário: quem movimenta (usado na mensagem de negação e na dica do selo da tela). */
 export const QUEM_MOVIMENTA = "PM, PO, GPM, Product Ops e administradores";
 

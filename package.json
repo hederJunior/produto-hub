@@ -21,7 +21,7 @@
     "test:estimativa-mensal": "node --import ./scripts/registrar-ts.mjs --test lib/estimativa-mensal.test.ts",
     "test:bloqueio-clientes": "node --import ./scripts/registrar-ts.mjs --test lib/bloqueio-clientes.test.ts",
     "test:gestao-clientes": "node --import ./scripts/registrar-ts.mjs --test lib/gestao-clientes.test.ts",
-    "test:fluxo-po": "node --import ./scripts/registrar-ts.mjs --test lib/fluxo-po.test.ts lib/fluxo-po-checklist.test.ts lib/fluxo-po-detalhe.test.ts lib/fluxo-po-log.test.ts lib/html-seguro.test.ts lib/fluxo-po-analise.test.ts lib/fluxo-po-analise-servidor.test.ts lib/fluxo-po-tag-tech-servidor.test.ts lib/fluxo-po-seguranca.test.ts lib/fluxo-po-seguranca-servidor.test.ts"
+    "test:fluxo-po": "node --import ./scripts/registrar-ts.mjs --test lib/fluxo-po.test.ts lib/fluxo-po-checklist.test.ts lib/fluxo-po-detalhe.test.ts lib/fluxo-po-log.test.ts lib/html-seguro.test.ts lib/fluxo-po-analise.test.ts lib/fluxo-po-analise-servidor.test.ts lib/fluxo-po-tag-tech-servidor.test.ts lib/fluxo-po-seguranca.test.ts lib/fluxo-po-seguranca-servidor.test.ts lib/fluxo-po-responsavel-servidor.test.ts"
   },
   "dependencies": {
     "next": "^14.2.0",

@@ -18,6 +18,7 @@
     "test:fluxo-po:cancelamento": "node --use-system-ca --env-file=.env --import ./scripts/registrar-ts.mjs scripts/azure-testar-cancelamento.mjs 46766",
     "test:wiql": "node --import ./scripts/registrar-ts.mjs --test lib/devops-wiql.test.ts",
     "test:previsao-entregas": "node --import ./scripts/registrar-ts.mjs --test lib/previsao-entregas.test.ts",
+    "test:funcao-recurso": "node --import ./scripts/registrar-ts.mjs --test lib/funcao-recurso.test.ts",
     "test:kanban-downstream": "node --import ./scripts/registrar-ts.mjs --test lib/kanban-downstream.test.ts",
     "test:estimativa-mensal": "node --import ./scripts/registrar-ts.mjs --test lib/estimativa-mensal.test.ts",
     "test:bloqueio-clientes": "node --import ./scripts/registrar-ts.mjs --test lib/bloqueio-clientes.test.ts",

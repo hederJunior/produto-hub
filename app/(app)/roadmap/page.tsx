@@ -21,6 +21,7 @@ import MultiSelectFiltro from "@/components/MultiSelectFiltro";
 import type { ItemBacklog, ItemRefinamento } from "@/lib/backlog";
 import type { ItemAgDeploy } from "@/lib/ag-deploy";
 import { restringirPrevisao, type ItemPrevisao, type SprintPrevisao } from "@/lib/previsao-entregas";
+import { FUNCOES_RECURSO, funcaoDoRecurso, normalizarNomePessoa, type FuncaoRecurso, type PoDoAcesso } from "@/lib/funcao-recurso";
 import PainelCapacidade from "@/components/PainelCapacidade";
 import PageHeader from "@/components/PageHeader";
 
@@ -64,7 +65,7 @@ type TaskAlocada = {
   spEstimados: number | null;
   spReal: number | null;
   sprint: string;
-  responsavel: { nome: string; avatarUrl: string | null } | null;
+  responsavel: { nome: string; avatarUrl: string | null; email?: string | null } | null;
   pbiPaiId: number | null;
 };
 
@@ -2179,13 +2180,6 @@ function SeloStatus({ sinal }: { sinal: StatusSinalizado }) {
   );
 }
 
-function normalizarNomePessoa(nome: string): string {
-  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-}
-
-function ehPapelQA(papel: string | null | undefined): boolean {
-  return !!papel && /qa/i.test(papel);
-}
 
 function PainelAlocacaoPorSprint({
   modo,
@@ -2217,6 +2211,8 @@ function PainelAlocacaoPorSprint({
   const tarefas = useMemo(() => tarefasBrutas.filter((t) => !/^cancel/i.test(t.state.trim())), [tarefasBrutas]);
   const [datas, setDatas] = useState<Record<string, { inicio: string | null; fim: string | null }>>({});
   const [roster, setRoster] = useState<{ nome: string; papel: string | null }[]>([]);
+  // POs do cadastro de acesso (papel PO): aparecem na grade com a função "PO" em vez de Dev (2026-12-15). Complemento: se falhar, ficam como Dev.
+  const [pos, setPos] = useState<PoDoAcesso[]>([]);
   const [areasFiltro, setAreasFiltro] = useState<string[]>([]);
   const [inicial, setInicial] = useState<string | null>(null);
   const [sprintsFiltro, setSprintsFiltro] = useState<string[]>([]);
@@ -2243,6 +2239,11 @@ function PainelAlocacaoPorSprint({
         }
         setDatas(mapa);
       })
+      .catch(() => {});
+
+    fetch("/api/fluxo-po/pos", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((j) => !cancelado && setPos((j.pos ?? []) as PoDoAcesso[]))
       .catch(() => {});
 
     const projetos = produto === "AMBOS" ? ["KMM4", "KMM5"] : [produto];
@@ -2329,28 +2330,31 @@ function PainelAlocacaoPorSprint({
       const k = normalizarNomePessoa(d.nome);
       if (!papelPorNome.has(k) || (!papelPorNome.get(k) && d.papel)) papelPorNome.set(k, d.papel);
     }
-    const porChave = new Map<string, { chave: string; nome: string; qa: boolean }>();
+    // E-mail de cada pessoa nas Tasks (casa o PO do cadastro de acesso mesmo quando o nome no Azure difere do cadastrado).
+    const emailPorNome = new Map<string, string>();
+    for (const t of tarefasFiltradas) if (t.responsavel?.email) emailPorNome.set(normalizarNomePessoa(t.responsavel.nome), t.responsavel.email);
+    const porChave = new Map<string, { chave: string; nome: string; funcao: FuncaoRecurso }>();
     const adicionar = (nome: string) => {
       const chave = normalizarNomePessoa(nome);
-      if (!porChave.has(chave)) porChave.set(chave, { chave, nome, qa: ehPapelQA(papelPorNome.get(chave)) });
+      if (!porChave.has(chave)) porChave.set(chave, { chave, nome, funcao: funcaoDoRecurso({ nome, email: emailPorNome.get(chave), papelNoCadastroDeDevs: papelPorNome.get(chave), pos }) });
     };
     for (const t of tarefasFiltradas) adicionar(t.responsavel?.nome ?? SEM_RESPONSAVEL);
     if (!areasFiltro.length && !clientesFiltro.length && visaoEstado === "todos") for (const d of roster) adicionar(d.nome);
     const semResp = normalizarNomePessoa(SEM_RESPONSAVEL);
     const ordenar = (a: { nome: string }, b: { nome: string }) => a.nome.localeCompare(b.nome, "pt-BR");
-    // Filtro de Função (Dev/QA): vazio = todas. "Sem responsável" não tem função, então some
+    // Filtro de Função (Dev/QA/PO): vazio = todas. "Sem responsável" não tem função, então some
     // quando há filtro ativo.
     const todos = Array.from(porChave.values()).filter((l) => {
       if (!funcoesFiltro.length) return true;
       if (l.chave === semResp) return false;
-      return funcoesFiltro.includes(l.qa ? "QA" : "Dev");
+      return funcoesFiltro.includes(l.funcao);
     });
+    // Ordem das linhas: Dev, QA, PO e, por último, "Sem responsável".
     return [
-      ...todos.filter((l) => !l.qa && l.chave !== semResp).sort(ordenar),
-      ...todos.filter((l) => l.qa && l.chave !== semResp).sort(ordenar),
+      ...FUNCOES_RECURSO.flatMap((f) => todos.filter((l) => l.funcao === f && l.chave !== semResp).sort(ordenar)),
       ...todos.filter((l) => l.chave === semResp),
     ];
-  }, [tarefasFiltradas, roster, areasFiltro, clientesFiltro, funcoesFiltro, visaoEstado]);
+  }, [tarefasFiltradas, roster, pos, areasFiltro, clientesFiltro, funcoesFiltro, visaoEstado]);
 
   const opcoesRecurso = useMemo(() => linhasBase.map((l) => l.nome), [linhasBase]);
   const linhas = useMemo(
@@ -2442,7 +2446,7 @@ function PainelAlocacaoPorSprint({
             {modo === "alocacao" && (
               <MultiSelectFiltro
                 rotuloTodos="Todas as funções"
-                opcoes={["Dev", "QA"]}
+                opcoes={[...FUNCOES_RECURSO]}
                 selecionados={funcoesFiltro}
                 onChange={setFuncoesFiltro}
               />
@@ -2786,7 +2790,7 @@ function PainelAlocacaoLinha({
   comprimido,
   onToggle,
 }: {
-  linha: { chave: string; nome: string; qa: boolean };
+  linha: { chave: string; nome: string; funcao: FuncaoRecurso };
   sprints: string[];
   celulas: Map<string, TaskAlocada[]>;
   pais: Record<number, { titulo: string; tipo: string; estado: string; etapa?: string }>;
@@ -2811,9 +2815,9 @@ function PainelAlocacaoLinha({
         {linha.chave !== normalizarNomePessoa(SEM_RESPONSAVEL) && (
           <span
             className="kmm-chip"
-            style={{ alignSelf: "flex-start", padding: "1px 8px", fontSize: 10.5, background: linha.qa ? "#FCEFD8" : "#E7F0FA", color: linha.qa ? C.amber : C.blue, borderColor: "transparent" }}
+            style={{ alignSelf: "flex-start", padding: "1px 8px", fontSize: 10.5, background: linha.funcao === "QA" ? "#FCEFD8" : linha.funcao === "PO" ? "#EEE8FB" : "#E7F0FA", color: linha.funcao === "QA" ? C.amber : linha.funcao === "PO" ? "#6D4FC2" : C.blue, borderColor: "transparent" }}
           >
-            {linha.qa ? "QA" : "Dev"}
+            {linha.funcao}
           </span>
         )}
       </div>

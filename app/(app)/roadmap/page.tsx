@@ -881,7 +881,8 @@ export default function RoadmapPage() {
                 <CalendarCheck size={13} /> Previsão de Entregas
               </div>
             </div>
-            {!telaEspecialDownstream && (
+            {/* Em Alocação por sprint e Demandas o filtro de Cliente mora no menu "Filtros" (2026-12-15); só a Lista por sprint o mantém na barra. */}
+            {!telaEspecialDownstream && modoSprints === "lista" && (
               <MultiSelectFiltro
                 rotuloTodos="Todos os clientes"
                 opcoes={clientesDisponiveisSprints}
@@ -1142,6 +1143,8 @@ export default function RoadmapPage() {
                 pais={paisSprints}
                 carregandoPais={carregandoPaisSprints}
                 clientesFiltro={clientesSprints}
+                clientesDisponiveis={clientesDisponiveisSprints}
+                onClientesChange={setClientesSprints}
                 slotFiltros={slotFiltros}
                 slotAcoes={slotAcoes}
                 refreshKey={refreshKey}
@@ -2191,6 +2194,8 @@ function PainelAlocacaoPorSprint({
   pais,
   carregandoPais,
   clientesFiltro,
+  clientesDisponiveis,
+  onClientesChange,
   slotFiltros,
   slotAcoes,
   refreshKey,
@@ -2205,6 +2210,9 @@ function PainelAlocacaoPorSprint({
   carregandoPais: boolean;
   /** Filtro de cliente da página (vazio = todos). */
   clientesFiltro: string[];
+  /** Opções do filtro de cliente (a página só as monta depois de carregar os PBIs pai) e o setter do filtro. */
+  clientesDisponiveis: string[];
+  onClientesChange: (v: string[]) => void;
   slotFiltros: HTMLElement | null;
   slotAcoes: HTMLElement | null;
   refreshKey: number;
@@ -2505,6 +2513,13 @@ function PainelAlocacaoPorSprint({
           },
         ]),
     {
+      id: "cliente",
+      titulo: "Cliente",
+      resumo: resumoDaSelecao(clientesFiltro, "Todos"),
+      ativa: clientesFiltro.length > 0,
+      conteudo: <ListaChecks pesquisavel opcoes={clientesDisponiveis} selecionados={clientesFiltro} onChange={onClientesChange} rotuloTodos="Todos os clientes" />,
+    },
+    {
       id: "areas",
       titulo: "Áreas",
       resumo: resumoDaSelecao(areasFiltro, "Todas", nomeArea),
@@ -2529,6 +2544,7 @@ function PainelAlocacaoPorSprint({
     setRecursosFiltro([]);
     setResponsaveisFiltro([]);
     setPbisFiltro([]);
+    onClientesChange([]);
     setAreasFiltro([]);
   };
 

@@ -2909,3 +2909,7 @@ Pedido do Heder. **1) Kanban › Card reduzido:** o quadro Desenvolvimento passa
 ## 2026-12-15 — Filtro de Cliente dentro do menu "Filtros" (Alocação por sprint e Demandas)
 
 Pedido do Heder, complementando a sanfona do mesmo dia: o filtro de **Cliente** saiu da barra e virou a seção "Cliente" do menu "Filtros" (lista pesquisável, entre Recurso/Responsável/PBI e Áreas), contado no selo do botão e zerado por "Limpar filtros". É o mesmo estado de antes (`clientesSprints`, o cliente vem do PBI pai da Task), então continua valendo para as três telas: a **Lista por sprint**, que não tem o menu, mantém o "Todos os clientes" na barra. **Verificado** em tela: a barra não tem mais o Cliente em Alocação por sprint, tem na Lista por sprint; marcar BRASLOG reduziu as linhas de 59 para 2 e "Limpar filtros" voltou a 59.
+
+## 2026-12-15 — JOB de bloqueio de clientes: confirmado rodando sozinho (resolvido)
+
+Fechamento do item aberto em 2026-12-07 (o JOB só rodava quando alguém clicava em "Executar agora"). Depois da correção do `middleware.ts` (rota do JOB liberada para o GET do Vercel Cron), a tabela `JobExecucao` mostra execuções automáticas diárias de 11 a 15/12/2026, todas com SUCESSO e duração de ~2 s; a de 15/12 rodou por volta de 08h51 em Brasília (o cron é 08h30; o plano Hobby da Vercel pode atrasar até 1 h) e bloqueou 16 clientes. Nenhuma ação pendente; o JOB de captura também segue diário.

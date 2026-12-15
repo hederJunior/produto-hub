@@ -274,7 +274,7 @@ function Divisao({ divisao, cards, cor, subdividido, modoCard }: { divisao: Divi
             Sem demandas
           </div>
         ) : (
-          cards.map((i) => (modoCard === "reduzido" ? <CardReduzido key={i.id} item={i} /> : <CardDownstream key={i.id} item={i} cor={cor} mostrarEffort={divisao.chave === "priorizacao"} />))
+          cards.map((i) => (modoCard === "reduzido" ? <CardReduzido key={i.id} item={i} /> : <CardDownstream key={i.id} item={i} cor={cor} mostrarEffort={divisao.chave === "priorizacao"} mostrarDev={i.quadro === "desenvolvimento"} />))
         )}
       </div>
     </div>
@@ -345,7 +345,7 @@ function CardReduzido({ item }: { item: ItemKanbanDownstream }) {
   );
 }
 
-function CardDownstream({ item, cor, mostrarEffort }: { item: ItemKanbanDownstream; cor: { bg: string; dot: string }; mostrarEffort: boolean }) {
+function CardDownstream({ item, cor, mostrarEffort, mostrarDev }: { item: ItemKanbanDownstream; cor: { bg: string; dot: string }; mostrarEffort: boolean; mostrarDev: boolean }) {
   const prio = item.prioridade != null ? infoPrioridade(item.prioridade) : null;
 
   return (
@@ -405,6 +405,32 @@ function CardDownstream({ item, cor, mostrarEffort }: { item: ItemKanbanDownstre
           </span>
         )}
       </div>
+      {mostrarDev && <Desenvolvedor devs={item.desenvolvedores} cor={cor} />}
     </article>
+  );
+}
+
+/**
+ * Desenvolvedor do card do quadro "Desenvolvimento" (pedido do Heder, 2026-12-15): quem está atribuído às Tasks de desenvolvimento do PBI
+ * (as de QA ficam de fora; regra em lib/kanban-downstream.ts → desenvolvedoresDoPbi). Mais de um: um nome abaixo do outro.
+ */
+function Desenvolvedor({ devs, cor }: { devs: string[] | null; cor: { bg: string; dot: string } }) {
+  const linha = { display: "flex", alignItems: "center", gap: 8, marginTop: 7 } as const;
+  if (devs === null) return <div style={linha}><span style={{ fontSize: 12, color: C.faint }} title="Não foi possível ler as Tasks do PBI no Azure DevOps">Dev indisponível</span></div>;
+  if (devs.length === 0) return <div style={linha}><span style={{ fontSize: 12, color: C.faint }} title="Nenhuma Task de desenvolvimento com responsável neste PBI">Sem desenvolvedor</span></div>;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 7 }}>
+      {devs.map((nome) => (
+        <div key={nome} style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <span aria-hidden="true" style={{ width: 20, height: 20, borderRadius: "50%", background: "#fff", border: `1.5px solid ${cor.dot}`, color: cor.dot, fontSize: 9.5, fontWeight: 700, display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            {iniciais(nome)}
+          </span>
+          <span title={`Desenvolvedor: ${nome}`} style={{ fontSize: 12, color: C.text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span style={{ color: C.muted }}>Dev: </span>
+            {nome}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }

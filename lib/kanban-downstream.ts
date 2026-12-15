@@ -112,7 +112,47 @@ export type ItemKanbanDownstream = {
   prioridade: number | null;
   /** Microsoft.VSTS.Scheduling.Effort do PBI, em horas (null se não preenchido). Exibido no board "Ag. priorização". */
   effort: number | null;
+  /**
+   * Desenvolvedores do PBI (pedido do Heder, 2026-12-15): quem está atribuído às Tasks/Bugs filhos do PBI que não são de QA
+   * (ver `desenvolvedoresDoPbi`). Só é buscado para os cards do quadro "Desenvolvimento"; `[]` = não há Task de desenvolvimento
+   * atribuída (ou o card não é desse quadro) e `null` = a consulta das Tasks no Azure falhou.
+   */
+  desenvolvedores: string[] | null;
 };
+
+/** Task/Bug filho de um PBI, só com o que a regra de desenvolvedor precisa. */
+export type TaskFilhaDoPbi = {
+  /** System.WorkItemType ("Task", "Bug", "Assesment"...). */
+  tipo: string;
+  /** System.State. */
+  state: string;
+  titulo: string;
+  /** Microsoft.VSTS.Common.Activity ("Testing", "Development"...), "" quando vazio. */
+  activity: string;
+  /** Nome de exibição do System.AssignedTo, "" quando não atribuída. */
+  responsavel: string;
+};
+
+/** A Task é de QA? Activity "Testing" ou título começando com "[QA]" (como em "[QA] Sprint 9.01 | Execução dos Testes do PBI 47432"). */
+export function ehTaskDeQa(t: Pick<TaskFilhaDoPbi, "titulo" | "activity">): boolean {
+  return normKanban(t.activity) === "testing" || /^\s*\[\s*qa\s*\]/i.test(t.titulo);
+}
+
+/**
+ * Desenvolvedores do PBI = responsáveis (System.AssignedTo) das Tasks e Bugs filhos que não são de QA e não estão removidos nem cancelados,
+ * sem repetir o nome, na ordem em que as Tasks vêm (por id). Os filhos de outros tipos (Assesment, que é do PO) não contam, nem a Task de QA.
+ */
+export function desenvolvedoresDoPbi(tasks: readonly TaskFilhaDoPbi[]): string[] {
+  const nomes: string[] = [];
+  for (const t of tasks) {
+    if (!["task", "bug"].includes(normKanban(t.tipo))) continue;
+    if (/remov|cancel/i.test(t.state)) continue;
+    if (ehTaskDeQa(t)) continue;
+    const nome = t.responsavel.trim();
+    if (nome && !nomes.some((n) => normKanban(n) === normKanban(nome))) nomes.push(nome);
+  }
+  return nomes;
+}
 
 /**
  * Divisão do PBI (null = não entra no Kanban). Casa State + Etapa sem acento/caixa/pontuação

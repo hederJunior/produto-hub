@@ -24,7 +24,7 @@ import { chaveDia } from "./datas";
 import { DEVOPS_PROJETOS, type Produto } from "./devops-projetos";
 import type { ItemGut } from "./priorizacao-gut";
 import { AREAS_KANBAN, colunaDoPbi, normKanban, type AreaKanban, type ItemKanban } from "./kanban-upstream";
-import { divisaoDoPbi, STATES_DOWNSTREAM, type ItemKanbanDownstream } from "./kanban-downstream";
+import { desenvolvedoresDoPbi, divisaoDoPbi, STATES_DOWNSTREAM, type ItemKanbanDownstream, type TaskFilhaDoPbi } from "./kanban-downstream";
 import type { ItemAgDeploy } from "./ag-deploy";
 import {
   AREA_RAIZ_KMM5,
@@ -2119,10 +2119,70 @@ export async function getKanbanDownstream(produtos: Produto[]): Promise<{ itens:
         createdDate: String(f["System.CreatedDate"] ?? ""),
         prioridade: typeof prioridade === "number" ? prioridade : null,
         effort: typeof f["Microsoft.VSTS.Scheduling.Effort"] === "number" ? (f["Microsoft.VSTS.Scheduling.Effort"] as number) : null,
+        desenvolvedores: [],
       });
     }
   }
+
+  // Desenvolvedores (2026-12-15): só dos cards do quadro "Desenvolvimento"; vêm das Tasks/Bugs filhos de cada PBI.
+  const doQuadro = itens.filter((i) => i.quadro === "desenvolvimento");
+  const projetosDoQuadro = Array.from(new Set(doQuadro.map((i) => i.projeto)));
+  for (const projeto of projetosDoQuadro) {
+    const dosProjeto = doQuadro.filter((i) => i.projeto === projeto);
+    try {
+      const mapa = await lerTasksDosPbis(org, pat, projeto, dosProjeto.map((i) => i.id));
+      for (const i of dosProjeto) i.desenvolvedores = desenvolvedoresDoPbi(mapa.get(i.id) ?? []);
+    } catch (e) {
+      console.error(`[kanban-downstream] Tasks dos PBIs de ${projeto} não puderam ser lidas:`, e);
+      avisos.push(`Não foi possível ler as Tasks dos PBIs em ${projeto}; o desenvolvedor dos cards de Desenvolvimento não está disponível.`);
+      for (const i of dosProjeto) i.desenvolvedores = null;
+    }
+  }
   return { itens, avisos };
+}
+
+/**
+ * Tasks e Bugs filhos (hierarquia) de cada PBI informado: uma WIQL de links (PBIs → filhos Task/Bug) mais a busca dos campos dos filhos em lote.
+ * Devolve id do PBI → suas Tasks (por id do filho). Lança se o Azure falhar: quem chama decide o aviso (nada é gravado).
+ */
+async function lerTasksDosPbis(org: string, pat: string, project: string, pbiIds: number[]): Promise<Map<number, TaskFilhaDoPbi[]>> {
+  const filhosPorPbi = new Map<number, number[]>();
+  for (let i = 0; i < pbiIds.length; i += 200) {
+    const lote = pbiIds.slice(i, i + 200);
+    const wiql = `SELECT [System.Id] FROM WorkItemLinks WHERE ([Source].[System.Id] IN (${lote.join(",")})) AND ([System.Links.LinkType] = 'System.LinkTypes.Hierarchy-Forward') AND ([Target].[System.WorkItemType] IN ('Task', 'Bug')) MODE (MustContain)`;
+    const res = await fetch(`https://dev.azure.com/${org}/${encodeURIComponent(project)}/_apis/wit/wiql?api-version=${API_VERSION}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader(pat) },
+      body: JSON.stringify({ query: wiql }),
+    });
+    if (!res.ok) throw new Error(`Falha na consulta das Tasks dos PBIs (${res.status}): ${await res.text()}`);
+    const { workItemRelations } = (await res.json()) as { workItemRelations?: { source?: { id: number }; target?: { id: number } }[] };
+    for (const r of workItemRelations ?? []) {
+      if (!r.source?.id || !r.target?.id) continue;
+      (filhosPorPbi.get(r.source.id) ?? filhosPorPbi.set(r.source.id, []).get(r.source.id)!).push(r.target.id);
+    }
+  }
+  const todosFilhos = Array.from(new Set(Array.from(filhosPorPbi.values()).flat()));
+  const mapa = new Map<number, TaskFilhaDoPbi[]>();
+  if (!todosFilhos.length) return mapa;
+  const works = await buscarLoteCampos(org, pat, todosFilhos, ["System.WorkItemType", "System.Title", "System.State", "System.AssignedTo", "Microsoft.VSTS.Common.Activity"]);
+  const porId = new Map(works.map((w) => [w.id, w]));
+  for (const [pbi, filhos] of filhosPorPbi) {
+    const tasks: TaskFilhaDoPbi[] = [];
+    for (const idFilho of [...filhos].sort((a, b) => a - b)) {
+      const w = porId.get(idFilho);
+      if (!w) continue;
+      tasks.push({
+        tipo: String(w.fields["System.WorkItemType"] ?? ""),
+        state: String(w.fields["System.State"] ?? ""),
+        titulo: String(w.fields["System.Title"] ?? ""),
+        activity: String(w.fields["Microsoft.VSTS.Common.Activity"] ?? ""),
+        responsavel: textoDeCampo(w.fields["System.AssignedTo"]),
+      });
+    }
+    mapa.set(pbi, tasks);
+  }
+  return mapa;
 }
 
 

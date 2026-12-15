@@ -274,7 +274,7 @@ function Divisao({ divisao, cards, cor, subdividido, modoCard }: { divisao: Divi
             Sem demandas
           </div>
         ) : (
-          cards.map((i) => (modoCard === "reduzido" ? <CardReduzido key={i.id} item={i} /> : <CardDownstream key={i.id} item={i} cor={cor} mostrarEffort={divisao.chave === "priorizacao"} mostrarDev={i.quadro === "desenvolvimento"} />))
+          cards.map((i) => (modoCard === "reduzido" ? <CardReduzido key={i.id} item={i} mostrarDev={i.quadro === "desenvolvimento"} /> : <CardDownstream key={i.id} item={i} cor={cor} mostrarEffort={divisao.chave === "priorizacao"} mostrarDev={i.quadro === "desenvolvimento"} />))
         )}
       </div>
     </div>
@@ -326,7 +326,7 @@ function RegrasDoFluxo() {
 }
 
 /** Card reduzido (2026-11-24): só a identificação do PBI (link para o Azure) e o título, em até 2 linhas (o título inteiro aparece ao passar o mouse). */
-function CardReduzido({ item }: { item: ItemKanbanDownstream }) {
+function CardReduzido({ item, mostrarDev }: { item: ItemKanbanDownstream; mostrarDev: boolean }) {
   return (
     <article className="kd-card" style={{ background: "#fff", border: `1px solid ${C.border}`, borderRadius: 10, padding: "7px 10px 8px", flexShrink: 0 }}>
       <a
@@ -341,7 +341,22 @@ function CardReduzido({ item }: { item: ItemKanbanDownstream }) {
       <div style={{ marginTop: 2, fontSize: 12.5, fontWeight: 500, lineHeight: 1.35, color: C.text, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }} title={item.titulo}>
         {item.titulo}
       </div>
+      {mostrarDev && <DesenvolvedorCompacto devs={item.desenvolvedores} />}
     </article>
+  );
+}
+
+/** Desenvolvedor no card reduzido (2026-12-15): uma linha só, "Dev: nome" (mais de um separados por vírgula; o texto inteiro no hover). */
+function DesenvolvedorCompacto({ devs }: { devs: string[] | null }) {
+  const base = { marginTop: 3, fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+  if (devs === null) return <div style={{ ...base, color: C.faint }} title="Não foi possível ler as Tasks do PBI no Azure DevOps">Dev indisponível</div>;
+  if (devs.length === 0) return <div style={{ ...base, color: C.faint }} title="Nenhuma Task de desenvolvimento com responsável neste PBI">Sem desenvolvedor</div>;
+  const texto = devs.join(", ");
+  return (
+    <div style={{ ...base, color: C.text }} title={`Desenvolvedor: ${texto}`}>
+      <span style={{ color: C.muted }}>Dev: </span>
+      {texto}
+    </div>
   );
 }
 

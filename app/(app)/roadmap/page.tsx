@@ -21,6 +21,8 @@ import MultiSelectFiltro from "@/components/MultiSelectFiltro";
 import type { ItemBacklog, ItemRefinamento } from "@/lib/backlog";
 import type { ItemAgDeploy } from "@/lib/ag-deploy";
 import { restringirPrevisao, type ItemPrevisao, type SprintPrevisao } from "@/lib/previsao-entregas";
+import FiltrosSanfona, { ListaChecks, resumoDaSelecao, type SecaoFiltro } from "@/components/FiltrosSanfona";
+import GavetaFerramentas from "@/components/GavetaFerramentas";
 import { FUNCOES_RECURSO, funcaoDoRecurso, normalizarNomePessoa, type FuncaoRecurso, type PoDoAcesso } from "@/lib/funcao-recurso";
 import PainelCapacidade from "@/components/PainelCapacidade";
 import PageHeader from "@/components/PageHeader";
@@ -928,16 +930,7 @@ export default function RoadmapPage() {
                   </span>
                 </button>
               )}
-              <button className="kmm-btn" onClick={() => setPainelEsforcoAberto(true)}>
-                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <BarChart3 size={13} /> Esforço por sprint
-                </span>
-              </button>
-              <button className="kmm-btn" onClick={() => setPainelCapacidadeAberto(true)}>
-                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Users size={13} /> Planejar capacidade
-                </span>
-              </button>
+              {/* "Esforço por sprint" e "Planejar capacidade" saíram da barra (2026-12-15): ficam na gaveta lateral oculta (GavetaFerramentas, no fim da página). */}
               <button
                 className="kmm-btn"
                 aria-pressed={kanbanDownstream}
@@ -1174,6 +1167,15 @@ export default function RoadmapPage() {
         />
       )}
       <PainelCapacidade aberto={painelCapacidadeAberto} onFechar={() => setPainelCapacidadeAberto(false)} />
+      {/* Gaveta lateral oculta do Downstream (pedido por Heder em 2026-12-15): recolhida na borda direita, só com a aba. */}
+      {visao === "sprints" && (
+        <GavetaFerramentas
+          ferramentas={[
+            { id: "esforco", titulo: "Esforço por sprint", descricao: "Gráfico do esforço (Effort) de cada dev, sprint a sprint, por área.", icone: <BarChart3 size={16} />, aoAbrir: () => setPainelEsforcoAberto(true) },
+            { id: "capacidade", titulo: "Planejar capacidade", descricao: "Devs disponíveis por squad e sprint, e alocação nas demandas.", icone: <Users size={16} />, aoAbrir: () => setPainelCapacidadeAberto(true) },
+          ]}
+        />
+      )}
     </div>
   );
 }
@@ -2420,6 +2422,116 @@ function PainelAlocacaoPorSprint({
   }, [tarefasSemFiltroResponsavel, sprintsVisiveis]);
   const rotuloPbi = (v: string) => (pais[Number(v)]?.titulo ? `${v} · ${pais[Number(v)].titulo}` : v);
 
+  // Seções do menu "Filtros" em sanfona. `ativa` = o filtro difere do padrão (conta no selo do botão).
+  const rotuloEstado = visaoEstado === "execucao" ? "Execução" : visaoEstado === "todos" ? "Todos" : STATUS_SINALIZADOS.find((x) => x.chave === visaoEstado)?.label ?? "Todos";
+  const nomeArea = (a: string) => a.split("\\").pop() || a;
+  const secoesDeFiltro: SecaoFiltro[] = [
+    {
+      id: "estado",
+      titulo: "Estado da Task",
+      resumo: rotuloEstado,
+      ativa: visaoEstado !== "todos",
+      conteudo: (
+        <div role="radiogroup" aria-label="Estado da Task" style={{ display: "flex", flexDirection: "column" }}>
+          {[
+            { valor: "execucao" as VisaoEstadoTask, label: "Execução" },
+            ...STATUS_SINALIZADOS.map((x) => ({ valor: x.chave as VisaoEstadoTask, label: x.label })),
+            { valor: "todos" as VisaoEstadoTask, label: "Todos" },
+          ].map((o) => (
+            <label key={o.valor} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 4px", fontSize: 13, cursor: "pointer" }}>
+              <input type="radio" name="estado-da-task" checked={visaoEstado === o.valor} onChange={() => setVisaoEstado(o.valor)} />
+              {o.label}
+            </label>
+          ))}
+        </div>
+      ),
+    },
+    ...(modo === "alocacao"
+      ? [
+          {
+            id: "funcao",
+            titulo: "Função",
+            resumo: resumoDaSelecao(funcoesFiltro, "Todas"),
+            ativa: funcoesFiltro.length > 0,
+            conteudo: <ListaChecks opcoes={[...FUNCOES_RECURSO]} selecionados={funcoesFiltro} onChange={setFuncoesFiltro} rotuloTodos="Todas as funções" />,
+          },
+        ]
+      : []),
+    {
+      id: "sprint",
+      titulo: "Sprint",
+      resumo: sprintsFiltro.length ? resumoDaSelecao(sprintsFiltro, "Todas") : inicial ? `a partir da ${inicial}` : "Todas",
+      ativa: sprintsFiltro.length > 0 || inicial !== null,
+      conteudo: (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>A partir da</span>
+            <select className="kmm-input" style={{ width: "auto", flex: 1 }} value={inicialEfetivo} onChange={(e) => setInicial(e.target.value)}>
+              {sprintsOrdenadas.map((sp) => (
+                <option key={sp} value={sp}>
+                  {sp}
+                </option>
+              ))}
+            </select>
+          </div>
+          <ListaChecks opcoes={sprintsDoIntervalo} selecionados={sprintsFiltro} onChange={setSprintsFiltro} rotuloTodos="Todas as sprints" />
+        </div>
+      ),
+    },
+    ...(modo === "alocacao"
+      ? [
+          {
+            id: "recurso",
+            titulo: "Recurso",
+            resumo: resumoDaSelecao(recursosFiltro, "Todos"),
+            ativa: recursosFiltro.length > 0,
+            conteudo: <ListaChecks pesquisavel opcoes={opcoesRecurso} selecionados={recursosFiltro} onChange={setRecursosFiltro} rotuloTodos="Todos os recursos" />,
+          },
+        ]
+      : [
+          {
+            id: "responsavel",
+            titulo: "Responsável",
+            resumo: resumoDaSelecao(responsaveisFiltro, "Todos"),
+            ativa: responsaveisFiltro.length > 0,
+            conteudo: <ListaChecks pesquisavel opcoes={opcoesResponsavel} selecionados={responsaveisFiltro} onChange={setResponsaveisFiltro} rotuloTodos="Todos os responsáveis" />,
+          },
+          {
+            id: "pbi",
+            titulo: "PBI",
+            resumo: resumoDaSelecao(pbisFiltro, "Todos", (v) => `#${v}`),
+            ativa: pbisFiltro.length > 0,
+            conteudo: <ListaChecks pesquisavel placeholderBusca="Buscar por ID ou título…" opcoes={opcoesPbi} selecionados={pbisFiltro} onChange={setPbisFiltro} rotuloTodos="Todos os PBIs" formatar={rotuloPbi} />,
+          },
+        ]),
+    {
+      id: "areas",
+      titulo: "Áreas",
+      resumo: resumoDaSelecao(areasFiltro, "Todas", nomeArea),
+      ativa: areasFiltro.length > 0,
+      conteudo: (
+        <ListaChecks
+          opcoes={areasDisponiveis}
+          selecionados={areasFiltro}
+          onChange={setAreasFiltro}
+          rotuloTodos="Todas as áreas"
+          formatar={nomeArea}
+          renderMarcador={(a) => <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: 3, background: corDeAreaTabela(a).bg, flexShrink: 0 }} />}
+        />
+      ),
+    },
+  ];
+  const limparFiltros = () => {
+    setVisaoEstado("todos");
+    setFuncoesFiltro([]);
+    setInicial(null);
+    setSprintsFiltro([]);
+    setRecursosFiltro([]);
+    setResponsaveisFiltro([]);
+    setPbisFiltro([]);
+    setAreasFiltro([]);
+  };
+
   const fmtCurta = (iso: string) => iso.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
   const BORDA = `1px solid ${C.border}`;
   const LARGURA_RECURSO = modo === "demandas" ? 300 : 190;
@@ -2433,40 +2545,8 @@ function PainelAlocacaoPorSprint({
       {slotFiltros &&
         createPortal(
           <>
-            <AbasVisao
-              rotulo="Estado da Task"
-              opcoes={[
-                { valor: "execucao" as VisaoEstadoTask, label: "Execução" },
-                ...STATUS_SINALIZADOS.map((x) => ({ valor: x.chave as VisaoEstadoTask, label: x.label })),
-                { valor: "todos" as VisaoEstadoTask, label: "Todos" },
-              ]}
-              valor={visaoEstado}
-              onChange={setVisaoEstado}
-            />
-            {modo === "alocacao" && (
-              <MultiSelectFiltro
-                rotuloTodos="Todas as funções"
-                opcoes={[...FUNCOES_RECURSO]}
-                selecionados={funcoesFiltro}
-                onChange={setFuncoesFiltro}
-              />
-            )}
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>A partir da</span>
-              <select className="kmm-input" style={{ width: "auto" }} value={inicialEfetivo} onChange={(e) => setInicial(e.target.value)}>
-                {sprintsOrdenadas.map((sp) => (
-                  <option key={sp} value={sp}>
-                    {sp}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <MultiSelectFiltro
-              rotuloTodos="Todas as sprints"
-              opcoes={sprintsDoIntervalo}
-              selecionados={sprintsFiltro}
-              onChange={setSprintsFiltro}
-            />
+            {/* Todos os filtros desta tela num só menu em sanfona (2026-12-15): Estado da Task, Função, Sprint, Recurso/Responsável/PBI e Áreas. */}
+            <FiltrosSanfona secoes={secoesDeFiltro} aoLimpar={limparFiltros} />
             {carregandoPais && <span style={{ fontSize: 12, color: C.muted }}>Carregando títulos dos PBIs…</span>}
           </>,
           slotFiltros
@@ -2474,35 +2554,6 @@ function PainelAlocacaoPorSprint({
       {slotAcoes &&
         createPortal(
           <>
-            {modo === "alocacao" && (
-              <MultiSelectFiltro
-                pesquisavel
-                rotuloTodos="Todos os recursos"
-                opcoes={opcoesRecurso}
-                selecionados={recursosFiltro}
-                onChange={setRecursosFiltro}
-              />
-            )}
-            {modo === "demandas" && (
-              <MultiSelectFiltro
-                pesquisavel
-                rotuloTodos="Todos os responsáveis"
-                opcoes={opcoesResponsavel}
-                selecionados={responsaveisFiltro}
-                onChange={setResponsaveisFiltro}
-              />
-            )}
-            {modo === "demandas" && (
-              <MultiSelectFiltro
-                pesquisavel
-                placeholderBusca="Buscar por ID ou título…"
-                rotuloTodos="Todos os PBIs"
-                opcoes={opcoesPbi}
-                selecionados={pbisFiltro}
-                onChange={setPbisFiltro}
-                formatar={rotuloPbi}
-              />
-            )}
             <button className="kmm-btn" onClick={() => setComprimidos({})}>
               Expandir todos
             </button>
@@ -2518,55 +2569,6 @@ function PainelAlocacaoPorSprint({
           ? "PBI × Iteration · Tasks/Bugs de cada demanda em cada sprint (cor = Área)."
           : "Recurso × Iteration · PBI pai e Tasks/Bugs de cada pessoa em cada sprint (cor = Área)."}
       </div>
-
-      {/* Legenda de Áreas = filtro (pedido por Heder em 2026-10-15): clicar numa área liga/desliga
-          o filtro; nenhuma marcada = todas as áreas. Substitui o antigo seletor "Todas as áreas". */}
-      {areasDisponiveis.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14, alignItems: "center" }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: C.muted, textTransform: "uppercase", letterSpacing: 0.3, marginRight: 2 }}>Áreas</span>
-          {areasDisponiveis.map((a) => {
-            const ativa = areasFiltro.includes(a);
-            const cor = corDeAreaTabela(a);
-            return (
-              <button
-                key={a}
-                type="button"
-                aria-pressed={ativa}
-                title={ativa ? "Remover do filtro" : "Filtrar por esta área"}
-                onClick={() => setAreasFiltro((atual) => (atual.includes(a) ? atual.filter((x) => x !== a) : [...atual, a]))}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontFamily: "inherit",
-                  fontSize: 12,
-                  fontWeight: ativa ? 700 : 600,
-                  padding: "4px 11px",
-                  borderRadius: 999,
-                  cursor: "pointer",
-                  border: `1px solid ${ativa ? cor.bg : C.border}`,
-                  background: ativa ? cor.bg : "#fff",
-                  color: ativa ? cor.fg : C.text,
-                  opacity: areasFiltro.length > 0 && !ativa ? 0.6 : 1,
-                  transition: "opacity .15s ease, background .15s ease",
-                }}
-              >
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: cor.bg, border: ativa ? `1px solid ${cor.fg}` : "none", display: "inline-block" }} />
-                {a.split("\\").pop() || a}
-              </button>
-            );
-          })}
-          {areasFiltro.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setAreasFiltro([])}
-              style={{ background: "none", border: "none", cursor: "pointer", color: C.orange, fontSize: 12, fontWeight: 700, padding: "4px 6px", fontFamily: "inherit" }}
-            >
-              Limpar
-            </button>
-          )}
-        </div>
-      )}
 
         {sprintsVisiveis.length === 0 ? (
           <p style={{ color: C.muted }}>Nenhuma Task ou Bug alocada em sprint para exibir.</p>

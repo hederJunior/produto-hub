@@ -37,7 +37,7 @@ if (!termos.length) {
 
 const DEVOPS_PROJETOS = {
   KMM4: { project: "KMM4", areaPaths: ["KMM4\\TMS - Rangers", "KMM4\\TMS - BeeSharp", "KMM4\\TMS - Debitos Tecnicos", "KMM4\\TMS - Melhorias", "KMM4\\TMS - DreamTeam", "KMM4\\TMS - Roadmap", "KMM4\\TMS - EDI e Fast Track"] },
-  KMM5: { project: "KMM5", areaPaths: ["KMM5\\TMS - Dedicada Maroni", "KMM5\\TMS - Dedicada Transben", "KMM5\\TMS - Ecossistema", "KMM5\\TMS - Melhorias", "KMM5\\TMS - Migracao", "KMM5\\TMS - Obrigacoes Legais e Financeiras", "KMM5\\TMS - Projetos de Implantacao", "KMM5\\TMS - Serviços da Carteira"] },
+  KMM5: { project: "KMM5", areaPaths: ["KMM5\\TMS - Dedicada Maroni", "KMM5\\TMS - Dedicada Transben", "KMM5\\TMS - Ecossistema", "KMM5\\TMS - Melhorias", "KMM5\\TMS - Migracao", "KMM5\\TMS - Atualizações Legais e Melhorias Obrigatórias", "KMM5\\TMS - Projetos de Implantacao", "KMM5\\TMS - Serviços da Carteira"] },
 };
 
 const CAMPOS = ["System.Title", "System.State", "System.AreaPath", "System.CreatedDate", "Custom.Cliente", "Microsoft.VSTS.Common.ClosedDate"];

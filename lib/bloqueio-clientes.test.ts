@@ -78,7 +78,7 @@ test("acharBloqueio ignora acento e caixa", () => {
 });
 
 test("areaForaDaConta: SWAT, Ecossistema, Obrigações Legais e Financeiras e a raiz KMM5 ficam de fora", () => {
-  for (const a of ["KMM5\\TMS - SWAT", "KMM4\\TMS - SWAT", "KMM5\\TMS - Ecossistema", "KMM5\\TMS - Obrigacoes Legais e Financeiras", "KMM5\\TMS - Obrigações Legais e Financeiras", "KMM5\\tms - swat", "KMM5"]) {
+  for (const a of ["KMM5\\TMS - SWAT", "KMM4\\TMS - SWAT", "KMM5\\TMS - Ecossistema", "KMM5\\TMS - Obrigacoes Legais e Financeiras", "KMM5\\TMS - Obrigações Legais e Financeiras", "KMM5\\TMS - Atualizações Legais e Melhorias Obrigatórias", "KMM5\\tms - swat", "KMM5"]) {
     assert.equal(areaForaDaConta(a), true, a);
   }
 });

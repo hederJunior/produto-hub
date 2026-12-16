@@ -1075,7 +1075,7 @@ export default function RoadmapPage() {
                 Previsão de Entregas {produtoLabelFooter}
               </div>
               <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>
-                PBIs em aberto agrupados pela sprint (Iteration do PBI), só das áreas Projetos de Implantação e Obrigações Legais e Financeiras.
+                PBIs em aberto agrupados pela sprint (Iteration do PBI), só das áreas Projetos de Implantação e Atualizações Legais e Melhorias Obrigatórias.
               </div>
             </div>
             {carregandoPrevisao && <p style={{ color: C.muted }}>Carregando Previsão de Entregas do Azure DevOps…</p>}
@@ -1089,7 +1089,7 @@ export default function RoadmapPage() {
                 <div key={a} className="kmm-card" style={{ marginBottom: 12, fontSize: 13, color: "#8a5a00", background: "#fff6e0" }}>{a}</div>
               ))}
             {!carregandoPrevisao && !erroPrevisao && previsaoItens.length === 0 && (
-              <p style={{ color: C.muted }}>Nenhum PBI em aberto com sprint definida nas áreas Projetos de Implantação e Obrigações Legais e Financeiras para o produto selecionado.</p>
+              <p style={{ color: C.muted }}>Nenhum PBI em aberto com sprint definida nas áreas Projetos de Implantação e Atualizações Legais e Melhorias Obrigatórias para o produto selecionado.</p>
             )}
             {!carregandoPrevisao && !erroPrevisao && previsaoItens.length > 0 && (
               <PrevisaoEntregas itens={previsaoItens} sprints={previsaoSprints} hoje={agora ?? new Date()} mostrarProjeto={produto === "AMBOS"} />

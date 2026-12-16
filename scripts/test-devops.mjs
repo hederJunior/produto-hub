@@ -35,7 +35,7 @@ const DEVOPS_PROJETOS = {
       "KMM5\\TMS - Ecossistema",
       "KMM5\\TMS - Melhorias",
       "KMM5\\TMS - Migracao",
-      "KMM5\\TMS - Obrigacoes Legais e Financeiras",
+      "KMM5\\TMS - Atualizações Legais e Melhorias Obrigatórias",
       "KMM5\\TMS - Projetos de Implantacao",
       "KMM5\\TMS - Serviços da Carteira",
     ],

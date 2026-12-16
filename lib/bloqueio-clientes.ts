@@ -24,7 +24,9 @@ export const ROTULO_BLOQUEIO = "Bloqueado para novas demandas";
  * depois do "TMS - " (sem acento e sem diferença de maiúsculas: o Azure grava "Obrigacoes Legais e Financeiras"); "KMM5" vale só
  * para o Area Path que é exatamente a raiz do projeto, sem esteira (as esteiras do KMM5 que não estão na lista contam normalmente).
  */
-export const AREAS_FORA_DA_CONTA = ["SWAT", "Ecossistema", "Obrigações Legais e Financeiras", "KMM5"] as const;
+// (2026-12-16) No Azure DevOps a esteira "Obrigações Legais e Financeiras" passou a se chamar "Atualizações Legais e Melhorias Obrigatórias";
+// o nome novo vale igual, e o antigo fica na lista por compatibilidade (PBIs antigos, scripts e testes).
+export const AREAS_FORA_DA_CONTA = ["SWAT", "Ecossistema", "Atualizações Legais e Melhorias Obrigatórias", "Obrigações Legais e Financeiras", "KMM5"] as const;
 
 /** A demanda é de um Area Path que não conta para o bloqueio? */
 export function areaForaDaConta(areaPath: string | null | undefined): boolean {
@@ -109,7 +111,7 @@ export function rotuloPosicao(iso: string | null | undefined): string {
 }
 
 /** Aviso fixo sob o cartão: a contagem é do cliente todo (não muda com o filtro de Squad) e segue as regras do bloqueio, não as do painel de status. */
-export const NOTA_CONTAGEM_BLOQUEIO = "Contagem do cliente inteiro, sem filtro de Squad. Não inclui SWAT, Ecossistema, Obrigações Legais e Financeiras nem KMM5 sem esteira.";
+export const NOTA_CONTAGEM_BLOQUEIO = "Contagem do cliente inteiro, sem filtro de Squad. Não inclui SWAT, Ecossistema, Atualizações Legais e Melhorias Obrigatórias nem KMM5 sem esteira.";
 
 /** Procura o cliente na lista (sem acento e sem diferença de maiúsculas). */
 export function acharBloqueio<T extends { cliente: string }>(lista: readonly T[], cliente: string | null | undefined): T | undefined {

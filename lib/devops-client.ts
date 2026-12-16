@@ -1744,7 +1744,7 @@ export async function getPbisGestaoClientes(
         else {
           console.error(`[gestao-clientes] WIQL do status "${ESTADOS_GESTAO_CLIENTES[i]}" falhou em ${project}:`, r.reason);
           // 400 = a WIQL rejeitou o valor de State (nome inexistente neste projeto); qualquer outro status é falha do serviço (já repetida 3 vezes).
-          const motivo = r.reason instanceof ErroWiql && r.reason.status === 400 ? "nome inexistente no board?" : "o Azure DevOps não respondeu agora; atualize a tela em instantes";
+          const motivo = r.reason instanceof ErroWiql && r.reason.status === 400 ? "o Azure DevOps rejeitou a consulta: nome do status ou Area Path inexistente?" : "o Azure DevOps não respondeu agora; atualize a tela em instantes";
           avisos.push(`Status "${ESTADOS_GESTAO_CLIENTES[i]}" não pôde ser consultado em ${project} (${motivo}).`);
         }
       });

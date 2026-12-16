@@ -73,7 +73,9 @@ export function numeroDaSprint(nome: string): string {
  * Financeiras". Compara o ÚLTIMO nível do Area Path, sem o prefixo "TMS - ", sem acento nem caixa (no Azure o nome vem como
  * "KMM5\TMS - Projetos de Implantacao"); vale para KMM4 e KMM5.
  */
-export const AREAS_DA_PREVISAO = ["Projetos de Implantação", "Obrigações Legais e Financeiras"] as const;
+// (2026-12-16) "Obrigações Legais e Financeiras" foi renomeada no Azure para "Atualizações Legais e Melhorias Obrigatórias": o nome novo vale
+// igual e o antigo fica por compatibilidade.
+export const AREAS_DA_PREVISAO = ["Projetos de Implantação", "Atualizações Legais e Melhorias Obrigatórias", "Obrigações Legais e Financeiras"] as const;
 
 export function areaDaPrevisao(areaPath: string | null | undefined): boolean {
   const partes = String(areaPath ?? "").split("\\").map((p) => p.trim()).filter(Boolean);

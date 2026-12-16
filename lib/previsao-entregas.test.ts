@@ -10,6 +10,7 @@ test("reconhece as duas áreas (prefixo TMS, sem acento, caixa e KMM4/KMM5)", ()
   assert.equal(areaDaPrevisao("KMM5\\TMS - Projetos de Implantacao"), true);
   assert.equal(areaDaPrevisao("KMM5\\TMS - Projetos de Implantação"), true);
   assert.equal(areaDaPrevisao("KMM5\\Obrigações Legais e Financeiras"), true);
+  assert.equal(areaDaPrevisao("KMM5\\TMS - Atualizações Legais e Melhorias Obrigatórias"), true); // nome novo (renomeada em 2026-12)
   assert.equal(areaDaPrevisao("KMM4\\TMS - OBRIGACOES LEGAIS E FINANCEIRAS"), true);
 });
 

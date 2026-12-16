@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, AlertTriangle, Building2, CalendarDays, CheckCircle2, Clock, Eye, EyeOff, FileText, GitBranch, MoveRight, RefreshCw, UserRound, X } from "lucide-react";
 import { useProduto } from "@/components/ProdutoContext";
-import MultiSelectFiltro from "@/components/MultiSelectFiltro";
+import FiltrosSanfona, { ListaChecks, resumoDaSelecao, type SecaoFiltro } from "@/components/FiltrosSanfona";
 import FluxoPoMoverDialog, { type RespostaMover } from "@/components/FluxoPoMoverDialog";
 import { C, PASTEL, infoPrioridade } from "@/lib/kmm-theme";
 import { formatarChaveDia } from "@/lib/datas";
@@ -21,6 +21,8 @@ import {
   destinosPossiveis,
   ehMeuItem,
   estaNaAreaRaiz,
+  FILTRO_PO_SEM_RESPONSAVEL,
+  passaNoFiltroDePo,
   montarCards,
   resumirFalta,
   rotuloDaArea,
@@ -29,7 +31,7 @@ import {
   type EtapaFluxo,
   type PbiFluxo,
 } from "@/lib/fluxo-po";
-import FluxoPoResponsavel from "@/components/FluxoPoResponsavel";
+import FluxoPoResponsavel, { carregarPos, type Po } from "@/components/FluxoPoResponsavel";
 import { checklistCompleto } from "@/lib/fluxo-po-checklist";
 
 /** Valor do filtro de cliente que reúne os PBIs sem cliente preenchido. */
@@ -77,6 +79,9 @@ export default function FluxoPoUpstream() {
   // Filtro de PBI (2026-11-25): um ou mais PBIs escolhidos pelo número ou pelo título; o quadro mostra só eles.
   const [pbisSel, setPbisSel] = useState<string[]>([]);
   const [somenteBloqueados, setSomenteBloqueados] = useState(false);
+  // Filtro de PO (2026-12-16): e-mails de POs do cadastro de acesso (ou FILTRO_PO_SEM_RESPONSAVEL); o card passa se o PO escolhido é o responsável ou o PO dele.
+  const [posSel, setPosSel] = useState<string[]>([]);
+  const [posDoCadastro, setPosDoCadastro] = useState<Po[]>([]);
   // Coluna "1.1 Classificar" recolhida (2026-11-24): o quadro não mostra os cards dela, só o título, o total e o botão para mostrar de novo.
   const [ocultar11, setOcultar11] = useState(false);
   const [filtrosRestaurados, setFiltrosRestaurados] = useState(false);
@@ -157,11 +162,12 @@ export default function FluxoPoUpstream() {
   // bloqueado (aba anônima, política do navegador) e a tela precisa funcionar do mesmo jeito, só sem lembrar dos filtros.
   useEffect(() => {
     try {
-      const guardado = JSON.parse(window.sessionStorage.getItem(CHAVE_FILTROS) ?? "null") as { esteiras?: unknown; clientes?: unknown; pbis?: unknown; meusItens?: unknown; somenteBloqueados?: unknown; ocultar11?: unknown } | null;
+      const guardado = JSON.parse(window.sessionStorage.getItem(CHAVE_FILTROS) ?? "null") as { esteiras?: unknown; clientes?: unknown; pbis?: unknown; pos?: unknown; meusItens?: unknown; somenteBloqueados?: unknown; ocultar11?: unknown } | null;
       if (guardado && typeof guardado === "object") {
         if (Array.isArray(guardado.esteiras)) setEsteirasSel(guardado.esteiras.filter((v): v is string => typeof v === "string"));
         if (Array.isArray(guardado.clientes)) setClientesSel(guardado.clientes.filter((v): v is string => typeof v === "string"));
         if (Array.isArray(guardado.pbis)) setPbisSel(guardado.pbis.filter((v): v is string => typeof v === "string"));
+        if (Array.isArray(guardado.pos)) setPosSel(guardado.pos.filter((v): v is string => typeof v === "string"));
         setMeusItens(guardado.meusItens === true);
         setSomenteBloqueados(guardado.somenteBloqueados === true);
         setOcultar11(guardado.ocultar11 === true);
@@ -174,17 +180,26 @@ export default function FluxoPoUpstream() {
   useEffect(() => {
     if (!filtrosRestaurados) return; // não sobrescreve o guardado com os valores iniciais antes de restaurar
     try {
-      window.sessionStorage.setItem(CHAVE_FILTROS, JSON.stringify({ esteiras: esteirasSel, clientes: clientesSel, pbis: pbisSel, meusItens, somenteBloqueados, ocultar11 }));
+      window.sessionStorage.setItem(CHAVE_FILTROS, JSON.stringify({ esteiras: esteirasSel, clientes: clientesSel, pbis: pbisSel, pos: posSel, meusItens, somenteBloqueados, ocultar11 }));
     } catch {
       /* idem */
     }
-  }, [filtrosRestaurados, esteirasSel, clientesSel, pbisSel, meusItens, somenteBloqueados, ocultar11]);
+  }, [filtrosRestaurados, esteirasSel, clientesSel, pbisSel, posSel, meusItens, somenteBloqueados, ocultar11]);
   // Esteira guardada que já não existe no Azure sai do filtro (senão o quadro ficaria só com os cards sem esteira).
   useEffect(() => {
     const existentes = dados?.esteiras ?? [];
     if (!existentes.length) return;
     setEsteirasSel((sel) => (sel.every((v) => existentes.some((e) => e.valor === v)) ? sel : sel.filter((v) => existentes.some((e) => e.valor === v))));
   }, [dados?.esteiras]);
+
+  // POs do cadastro de acesso para o filtro de PO (uma busca por carregamento da página; se falhar, o filtro só oferece "Sem responsável").
+  useEffect(() => {
+    let cancelado = false;
+    carregarPos().then((l) => !cancelado && setPosDoCadastro(l), () => {});
+    return () => {
+      cancelado = true;
+    };
+  }, []);
 
   const cards = dados?.cards ?? [];
   // PBI guardado que já não está no quadro (movido de etapa fora do fluxo, concluído…) sai do filtro, senão o quadro ficaria vazio sem explicação.
@@ -282,10 +297,16 @@ export default function FluxoPoUpstream() {
     const ordenados = Array.from(nomes).sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
     return semCliente ? [...ordenados, SEM_CLIENTE] : ordenados;
   }, [visiveisSemClientePbi, clientesSel]);
-  const visiveisSemPbi = useMemo(
-    () => (clientesSel.length ? visiveisSemClientePbi.filter((c) => clientesSel.includes((c.pbi.cliente ?? "").trim() || SEM_CLIENTE)) : visiveisSemClientePbi),
-    [visiveisSemClientePbi, clientesSel]
-  );
+  const visiveisSemPbi = useMemo(() => {
+    const porCliente = clientesSel.length ? visiveisSemClientePbi.filter((c) => clientesSel.includes((c.pbi.cliente ?? "").trim() || SEM_CLIENTE)) : visiveisSemClientePbi;
+    return posSel.length ? porCliente.filter((c) => passaNoFiltroDePo(c.pbi, posSel, posDoCadastro)) : porCliente;
+  }, [visiveisSemClientePbi, clientesSel, posSel, posDoCadastro]);
+  // Opções do filtro de PO: os POs do cadastro de acesso, mais "Sem responsável" (e os já escolhidos que saíram do cadastro).
+  const opcoesPo = useMemo(() => {
+    const emails = new Set(posDoCadastro.map((p) => p.email));
+    return [...posDoCadastro.map((p) => p.email), ...posSel.filter((v) => v !== FILTRO_PO_SEM_RESPONSAVEL && !emails.has(v)), FILTRO_PO_SEM_RESPONSAVEL];
+  }, [posDoCadastro, posSel]);
+  const rotuloDoPo = (v: string) => (v === FILTRO_PO_SEM_RESPONSAVEL ? "Sem responsável" : posDoCadastro.find((p) => p.email === v)?.nome ?? v);
   // Opções do filtro de PBI: os cards que passam pelos outros filtros (esteira, cliente e meus itens), do número maior para o menor, mais os já escolhidos.
   const opcoesPbi = useMemo(() => {
     const ids = new Set(visiveisSemPbi.map((c) => String(c.pbi.id)));
@@ -331,65 +352,71 @@ export default function FluxoPoUpstream() {
 
   const semIdentificacao = !eu.nome && !eu.email;
 
+  // Seções do menu "Filtros". `ativa` = o filtro difere do padrão (conta no selo do botão).
+  const secoesDeFiltro: SecaoFiltro[] = [
+    {
+      id: "esteira",
+      titulo: "Esteira",
+      resumo: resumoDaSelecao(esteirasSel, "Todas", (v) => rotuloDaEsteira(dados, v)),
+      ativa: esteirasSel.length > 0,
+      conteudo: <ListaChecks pesquisavel placeholderBusca="Digite o nome da esteira…" opcoes={(dados?.esteiras ?? []).map((e) => e.valor)} selecionados={esteirasSel} onChange={setEsteirasSel} rotuloTodos="Todas as esteiras" formatar={(v) => rotuloDaEsteira(dados, v)} />,
+    },
+    {
+      id: "cliente",
+      titulo: "Cliente",
+      resumo: resumoDaSelecao(clientesSel, "Todos"),
+      ativa: clientesSel.length > 0,
+      conteudo: <ListaChecks pesquisavel placeholderBusca="Digite o nome do cliente…" opcoes={opcoesCliente} selecionados={clientesSel} onChange={setClientesSel} rotuloTodos="Todos os clientes" />,
+    },
+    {
+      id: "pbi",
+      titulo: "PBI",
+      resumo: resumoDaSelecao(pbisSel, "Todos", (v) => `#${v}`),
+      ativa: pbisSel.length > 0,
+      conteudo: <ListaChecks pesquisavel placeholderBusca="Digite o número ou o título do PBI…" opcoes={opcoesPbi} selecionados={pbisSel} onChange={setPbisSel} rotuloTodos="Todos os PBIs" formatar={rotuloDoPbi} />,
+    },
+    {
+      id: "po",
+      titulo: "PO",
+      resumo: resumoDaSelecao(posSel, "Todos", rotuloDoPo),
+      ativa: posSel.length > 0,
+      conteudo: <ListaChecks pesquisavel placeholderBusca="Digite o nome do PO…" opcoes={opcoesPo} selecionados={posSel} onChange={setPosSel} rotuloTodos="Todos os POs" formatar={rotuloDoPo} />,
+    },
+    {
+      id: "mostrar",
+      titulo: "Mostrar",
+      resumo: [meusItens ? "Meus itens" : null, somenteBloqueados ? "Somente bloqueados" : null].filter(Boolean).join(" + ") || "Tudo",
+      ativa: meusItens || somenteBloqueados,
+      conteudo: (
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <label title={semIdentificacao ? "Seu cadastro não tem nome nem e-mail para identificar seus itens" : "Mostra só os PBIs em que você é o PO ou o responsável"} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 4px", fontSize: 13, cursor: "pointer" }}>
+            <input type="checkbox" checked={meusItens} onChange={() => setMeusItens((v) => !v)} />
+            Meus itens
+          </label>
+          <label title="Mostra só os cards que ainda não cumprem a regra para avançar" style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 4px", fontSize: 13, cursor: "pointer" }}>
+            <input type="checkbox" checked={somenteBloqueados} onChange={() => setSomenteBloqueados((v) => !v)} />
+            Somente bloqueados{dados ? ` (${totalBloqueados})` : ""}
+          </label>
+        </div>
+      ),
+    },
+  ];
+  const limparFiltros = () => {
+    setEsteirasSel([]);
+    setClientesSel([]);
+    setPbisSel([]);
+    setPosSel([]);
+    setMeusItens(false);
+    setSomenteBloqueados(false);
+  };
+
   return (
     <div>
       <style>{ESTILO_LOCAL}</style>
 
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>Esteira</span>
-          <MultiSelectFiltro
-            rotuloTodos="Todas as esteiras"
-            opcoes={(dados?.esteiras ?? []).map((e) => e.rotulo)}
-            selecionados={esteirasSel.map((v) => rotuloDaEsteira(dados, v))}
-            onChange={(rotulos) => setEsteirasSel(rotulos.map((r) => dados?.esteiras.find((e) => e.rotulo === r)?.valor ?? r))}
-            pesquisavel
-            placeholderBusca="Digite o nome da esteira…"
-          />
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>Cliente</span>
-          <MultiSelectFiltro
-            rotuloTodos="Todos os clientes"
-            opcoes={opcoesCliente}
-            selecionados={clientesSel}
-            onChange={setClientesSel}
-            pesquisavel
-            placeholderBusca="Digite o nome do cliente…"
-          />
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: C.muted, fontWeight: 600 }}>PBI</span>
-          <MultiSelectFiltro
-            rotuloTodos="Todos os PBIs"
-            opcoes={opcoesPbi}
-            selecionados={pbisSel}
-            onChange={setPbisSel}
-            formatar={rotuloDoPbi}
-            pesquisavel
-            placeholderBusca="Digite o número ou o título do PBI…"
-          />
-        </div>
-        <button
-          type="button"
-          className="kmm-btn"
-          aria-pressed={meusItens}
-          title={semIdentificacao ? "Seu cadastro não tem nome nem e-mail para identificar seus itens" : "Mostra só os PBIs em que você é o PO ou o responsável"}
-          onClick={() => setMeusItens((v) => !v)}
-          style={meusItens ? { borderColor: C.orange, color: C.orange, background: "#FFF1EA" } : undefined}
-        >
-          Meus itens
-        </button>
-        <button
-          type="button"
-          className="kmm-btn"
-          aria-pressed={somenteBloqueados}
-          title="Mostra só os cards que ainda não cumprem a regra para avançar"
-          onClick={() => setSomenteBloqueados((v) => !v)}
-          style={somenteBloqueados ? { borderColor: C.orange, color: C.orange, background: "#FFF1EA" } : undefined}
-        >
-          Somente bloqueados{dados ? ` (${totalBloqueados})` : ""}
-        </button>
+        {/* Todos os filtros num só menu em sanfona (2026-12-16): Esteira, Cliente, PBI, PO e "Mostrar" (Meus itens / Somente bloqueados). */}
+        <FiltrosSanfona secoes={secoesDeFiltro} aoLimpar={limparFiltros} />
         <button
           type="button"
           className="kmm-btn"

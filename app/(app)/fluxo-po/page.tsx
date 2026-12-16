@@ -6,7 +6,7 @@ import AbasVisao from "@/components/AbasVisao";
 import PageHeader from "@/components/PageHeader";
 import FluxoPoUpstream from "@/components/FluxoPoUpstream";
 import FluxoPoDownstream from "@/components/FluxoPoDownstream";
-import { FaixaClientesBloqueados, useBloqueios } from "@/components/AvisoBloqueioCliente";
+import { BotaoClientesBloqueados, useBloqueios } from "@/components/AvisoBloqueioCliente";
 
 type Aba = "upstream" | "downstream";
 
@@ -43,18 +43,19 @@ export default function FluxoPoPage() {
         subtitulo="Opere o fluxo de trabalho do PM e do PO. Cada ação feita aqui é gravada no PBI do Azure DevOps."
       />
 
-      <AbasVisao<Aba>
-        rotulo="Fluxo"
-        valor={aba}
-        onChange={escolher}
-        opcoes={[
-          { valor: "upstream", label: "Upstream", icone: <ListTodo size={15} /> },
-          { valor: "downstream", label: "Downstream", icone: <CalendarRange size={15} /> },
-        ]}
-      />
-
-      {/* Clientes bloqueados para novas demandas (última verificação diária) */}
-      <FaixaClientesBloqueados bloqueios={bloqueados.bloqueios} verificadoEm={bloqueados.verificadoEm} />
+      {/* Abas à esquerda; à direita, o ícone dos clientes bloqueados para novas demandas (última verificação diária), que abre a lista ao clicar. */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+        <AbasVisao<Aba>
+          rotulo="Fluxo"
+          valor={aba}
+          onChange={escolher}
+          opcoes={[
+            { valor: "upstream", label: "Upstream", icone: <ListTodo size={15} /> },
+            { valor: "downstream", label: "Downstream", icone: <CalendarRange size={15} /> },
+          ]}
+        />
+        <BotaoClientesBloqueados bloqueios={bloqueados.bloqueios} verificadoEm={bloqueados.verificadoEm} />
+      </div>
 
       <div style={{ marginTop: 18 }}>{aba === "upstream" ? <FluxoPoUpstream /> : <FluxoPoDownstream />}</div>
     </div>

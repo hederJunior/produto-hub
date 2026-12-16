@@ -27,6 +27,8 @@ import {
   avisosDaReplicacao,
   chaveDia,
   ehMeuItem,
+  FILTRO_PO_SEM_RESPONSAVEL,
+  passaNoFiltroDePo,
   idsFilhosDeRelacoes,
   lerEntradaMovimento,
   motivoDeCancelamento,
@@ -874,4 +876,24 @@ test("ordenarCardsDoComite: sem data no topo, depois da Data Comitê mais antiga
   const ordem = ordenarCardsDoComite(cards).map((c) => c.pbi.id);
   assert.deepEqual(ordem, [1, 3, 4, 2, 5, 6]);
   assert.deepEqual(cards.map((c) => c.pbi.id), antes); // não altera a lista recebida
+});
+
+test("passaNoFiltroDePo: PO escolhido é o responsável ou o PO do card; 'sem responsável' pega os sem responsável; nada escolhido = todos", () => {
+  const pos = [
+    { email: "ricardo.martins@nstech.com.br", nome: "Ricardo Martins" },
+    { email: "heder.martins@nstech.com.br", nome: "Heder Martins" },
+  ];
+  const doRicardo = { po: "Ricardo Martins", responsavel: "Ricardo Martins", responsavelEmail: "ricardo.martins@nstech.com.br" };
+  const poDoHeder = { po: "Heder Luiz Martins Junior", responsavel: "", responsavelEmail: "" };
+  const semNinguem = { po: "SVC - KMM - Integração GLPI", responsavel: "", responsavelEmail: "" };
+  assert.equal(passaNoFiltroDePo(doRicardo, [], pos), true);
+  assert.equal(passaNoFiltroDePo(doRicardo, ["ricardo.martins@nstech.com.br"], pos), true);
+  assert.equal(passaNoFiltroDePo(doRicardo, ["heder.martins@nstech.com.br"], pos), false);
+  assert.equal(passaNoFiltroDePo(poDoHeder, ["heder.martins@nstech.com.br"], pos), true); // nome compatível no campo PO
+  assert.equal(passaNoFiltroDePo(poDoHeder, ["Ricardo.Martins@nstech.com.br"], pos), false);
+  assert.equal(passaNoFiltroDePo(semNinguem, [FILTRO_PO_SEM_RESPONSAVEL], pos), true);
+  assert.equal(passaNoFiltroDePo(doRicardo, [FILTRO_PO_SEM_RESPONSAVEL], pos), false);
+  // vários escolhidos: basta um
+  assert.equal(passaNoFiltroDePo(doRicardo, ["heder.martins@nstech.com.br", "ricardo.martins@nstech.com.br"], pos), true);
+  assert.equal(passaNoFiltroDePo(semNinguem, ["heder.martins@nstech.com.br", FILTRO_PO_SEM_RESPONSAVEL], pos), true);
 });

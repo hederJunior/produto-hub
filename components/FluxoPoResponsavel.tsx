@@ -11,11 +11,11 @@ import type { PbiFluxo } from "@/lib/fluxo-po";
  * (Responsável e PO). A gravação e a regra ficam no servidor (PUT /api/fluxo-po/pbi/{id}/responsavel).
  */
 
-type Po = { email: string; nome: string };
+export type Po = { email: string; nome: string };
 
 // A lista de POs muda raramente: uma busca por carregamento da página, compartilhada por todos os cards.
 let promessaDosPos: Promise<Po[]> | null = null;
-function carregarPos(): Promise<Po[]> {
+export function carregarPos(): Promise<Po[]> {
   if (!promessaDosPos) {
     promessaDosPos = fetch("/api/fluxo-po/pos", { cache: "no-store" })
       .then(async (res) => {

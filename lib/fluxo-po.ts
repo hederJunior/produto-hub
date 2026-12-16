@@ -129,6 +129,27 @@ export function ehMeuItem(
   return nomesCompativeis(eu.nome, pbi.po) || nomesCompativeis(eu.nome, pbi.responsavel);
 }
 
+/** Valor do filtro de PO que reúne os cards sem responsável (os que mostram "Sem responsável"). */
+export const FILTRO_PO_SEM_RESPONSAVEL = "(Sem responsável)";
+
+/**
+ * Filtro de PO do quadro (pedido do Heder, 2026-12-16). Cada valor escolhido é o e-mail de um PO do cadastro de acesso (ou
+ * FILTRO_PO_SEM_RESPONSAVEL); o card passa se o PO escolhido é o responsável ou o PO dele (mesma comparação de "Meus itens":
+ * e-mail do responsável ou nome compatível) ou, no caso do "sem responsável", se o PBI não tem responsável. Nada escolhido = todos.
+ */
+export function passaNoFiltroDePo(
+  pbi: Pick<PbiFluxo, "po" | "responsavel" | "responsavelEmail">,
+  escolhidos: readonly string[],
+  pos: readonly { email: string; nome: string }[],
+): boolean {
+  if (!escolhidos.length) return true;
+  return escolhidos.some((valor) => {
+    if (valor === FILTRO_PO_SEM_RESPONSAVEL) return !pbi.responsavel.trim();
+    const po = pos.find((p) => p.email.trim().toLowerCase() === valor.trim().toLowerCase());
+    return ehMeuItem(pbi, po ? { email: po.email, nome: po.nome } : { email: valor });
+  });
+}
+
 /**
  * Valor de uma alteração para mostrar ao usuário: datas como dd/mm/aaaa (dia de Brasília), vazio como "vazio", Area Path
  * sem o prefixo KMM5. Os valores que vão ao Azure continuam como estão em `Alteracao` (esta função é só de exibição).
